@@ -1,0 +1,13 @@
+{
+  "name": "cascn-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CASCN — 中国业余巡天协作网络 | China Amateur Sky Survey Collaboration Network 官网（Cloudflare Workers + Static Assets）",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

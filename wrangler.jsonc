@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "cascn-website",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-26",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": {
+    "enabled": true
+  }
+  // 可选：启用留言板（KV）。先在 Cloudflare 创建命名空间：
+  //   npx wrangler kv namespace create GUESTBOOK
+  // 然后把返回的 id 填到下面，并去掉注释逗号：
+  // ,"kv_namespaces": [
+  //   { "binding": "GUESTBOOK", "id": "<你的 KV namespace id>" }
+  // ]
+}
