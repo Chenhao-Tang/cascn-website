@@ -17,11 +17,10 @@ async function loadStatus() {
     const data = await res.json();
     if (!res.ok || !data.ok) throw new Error("status error");
     statusDot.classList.add("ok");
-    const colo = data.colo ? ` · 边缘节点 ${data.colo}` : "";
-    statusText.textContent = `服务在线${colo} · ${new Date(data.time).toLocaleString("zh-CN")}`;
+    statusText.textContent = "服务运行中";
   } catch (e) {
     statusDot.classList.add("err");
-    statusText.textContent = "状态接口暂时无法访问（静态页面仍可正常浏览）";
+    statusText.textContent = "状态暂不可用";
   }
 }
 
@@ -47,7 +46,7 @@ async function loadProjects() {
     }
   } catch (e) {
     projectList.innerHTML = "";
-    projectList.appendChild(el("p", "guestbook-empty", "项目列表暂时无法加载（动态接口 /api/projects 未响应）。"));
+    projectList.appendChild(el("p", "guestbook-empty", "项目列表暂时无法加载，请稍后再试。"));
   }
 }
 
@@ -84,7 +83,7 @@ async function loadGuestbook() {
     const res = await fetch("/api/guestbook");
     const data = await res.json();
     if (res.status === 503) {
-      setHint(data.message || "留言板尚未启用。", "");
+      setHint(data.message || "留言板暂未开放，敬请期待。", "");
       list.innerHTML = "";
       form.querySelectorAll("input, textarea, button").forEach((n) => (n.disabled = true));
       return;
@@ -92,7 +91,9 @@ async function loadGuestbook() {
     if (!res.ok || !data.ok) throw new Error("guestbook error");
     renderEntries(data.entries || []);
   } catch (e) {
-    setHint("留言板暂时无法加载。", "err");
+    setHint("留言板暂未开放，敬请期待。", "");
+    list.innerHTML = "";
+    form.querySelectorAll("input, textarea, button").forEach((n) => (n.disabled = true));
   }
 }
 

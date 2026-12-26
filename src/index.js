@@ -34,8 +34,8 @@ const PROJECTS = [
     name: "CASCN 官网",
     status: "运行中",
     description:
-      "本站：静态页面由 Cloudflare 边缘缓存直接返回，动态接口由 Cloudflare Worker 执行——开源在 GitHub，可一键连接到 Cloudflare Workers 部署。",
-    tags: ["Cloudflare Workers", "开源"],
+      "CASCN 官方网站：发布协作网络动态、项目进展与对外合作信息，欢迎通过留言板与我们联系。",
+    tags: ["官网"],
   },
 ];
 
@@ -56,7 +56,7 @@ async function handleGuestbook(request, env) {
       {
         ok: false,
         error: "guestbook_not_configured",
-        message: "留言板尚未启用：请先在 Cloudflare 创建 KV 命名空间 GUESTBOOK 并在 wrangler.jsonc 中绑定。",
+        message: "留言板暂未开放，敬请期待。",
       },
       { status: 503 }
     );
@@ -99,12 +99,7 @@ export default {
     if (pathname === "/api/status" && request.method === "GET") {
       return json({
         ok: true,
-        service: "CASCN Website Worker",
-        network: "CASCN · 中国业余巡天协作网络",
-        runtime: "Cloudflare Workers",
         time: new Date().toISOString(),
-        colo: request.cf?.colo ?? null,
-        country: request.cf?.country ?? null,
       });
     }
 

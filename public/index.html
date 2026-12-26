@@ -36,7 +36,7 @@
         <a class="btn btn-primary" href="#work">了解我们的工作</a>
         <a class="btn" href="https://github.com/Chenhao-Tang/cascn-website" target="_blank" rel="noopener">GitHub 仓库</a>
       </div>
-      <p class="status-line"><span class="dot" id="status-dot"></span><span id="status-text">正在连接边缘节点…</span></p>
+      <p class="status-line"><span class="dot" id="status-dot"></span><span id="status-text">检查服务状态…</span></p>
     </section>
 
     <section id="about" class="section">
@@ -74,7 +74,6 @@
 
     <section id="projects" class="section">
       <h2>项目</h2>
-      <p class="section-note">以下列表由 Cloudflare Worker 动态接口 <code>GET /api/projects</code> 提供。</p>
       <div id="project-list" class="grid" aria-live="polite">
         <noscript><p>请启用 JavaScript 查看项目列表。</p></noscript>
       </div>
@@ -82,7 +81,6 @@
 
     <section id="guestbook" class="section">
       <h2>留言板</h2>
-      <p class="section-note">留言通过 Worker 接口 <code>POST /api/guestbook</code> 保存（需在 Cloudflare 绑定 KV 命名空间 <code>GUESTBOOK</code>）。</p>
       <form id="guestbook-form" class="guestbook-form">
         <div class="field">
           <label for="gb-name">称呼</label>
@@ -111,7 +109,7 @@
 
   <footer class="site-footer">
     <p>© 2026 CASCN · 中国业余巡天协作网络</p>
-    <p class="footer-meta">TNS 上报组：CASCN · 本站由 <a href="https://developers.cloudflare.com/workers/" target="_blank" rel="noopener">Cloudflare Workers</a> 驱动 · <a href="https://github.com/Chenhao-Tang/cascn-website" target="_blank" rel="noopener">源代码</a></p>
+    <p class="footer-meta">TNS 上报组：CASCN</p>
   </footer>
 
   <script src="/app.js" defer></script>
