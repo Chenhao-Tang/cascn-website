@@ -56,7 +56,7 @@ const SITE_DEFAULTS = {
   work2_title: "组织自己的巡天 · 分配观测任务",
   work2_desc:
     "组织成员利用自有设备开展联合巡天，根据设备、地点与天气匹配目标并分配观测任务；原始数据统一完成校准、叠加、分析与比对。",
-  project_start: "2026-08-12",
+  project_start: "",
   project_end: "",
 };
 
