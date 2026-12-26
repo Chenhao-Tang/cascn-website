@@ -8,6 +8,7 @@
  * 动态接口：
  *   GET  /api/status     —— 服务状态 / 边缘节点 / 服务器时间
  *   GET  /api/projects   —— 研究方向与项目列表
+ *   GET  /api/site       —— 首页内容（由成员中心「首页设置」维护，D1 settings 表）
  *   GET  /api/guestbook  —— 读取留言（需要绑定 KV 命名空间 GUESTBOOK）
  *   POST /api/guestbook  —— 提交留言（需要绑定 KV 命名空间 GUESTBOOK）
  */
@@ -41,6 +42,40 @@ const PROJECTS = [
 
 const GUESTBOOK_KEY = "entries";
 const GUESTBOOK_MAX = 100;
+
+// 首页默认文案（与 public/index.html 一致；可在成员中心「首页设置」中覆盖）
+const SITE_DEFAULTS = {
+  meta_description:
+    "CASCN（China Amateur Sky Survey Collaboration Network，中国业余巡天协作网络）——依托公开巡天数据与成员自有设备，开展瞬变源与移动天体的搜寻、核验与联合观测。",
+  hero_tagline: "你的望远镜，值得用来做点不一样的事。",
+  about_text:
+    "CASCN（China Amateur Sky Survey Collaboration Network，中国业余巡天协作网络）致力于整合分散的业余观测资源，依托公开巡天数据与成员自有设备，开展超新星、新星等瞬变源及小行星、彗星等移动天体的搜寻、核验与联合观测。\n\n变星在脉动，超新星在爆发，小行星在掠过。这些现象并不需要顶级望远镜，只需要有人在合适的时间对准合适的天区，拍下合适的图像。",
+  work1_title: "运营自动化工具 · 搜寻瞬变源与移动源",
+  work1_desc:
+    "搭建并运营自动化搜寻工具，从公开巡天数据中筛选并核验候选，搜寻超新星、新星等瞬变源与小行星、彗星等移动天体。",
+  work2_title: "组织自己的巡天 · 分配观测任务",
+  work2_desc:
+    "组织成员利用自有设备开展联合巡天，根据设备、地点与天气匹配目标并分配观测任务；原始数据统一完成校准、叠加、分析与比对。",
+  project_start: "2026-08-12",
+  project_end: "",
+};
+
+async function handleSite(env) {
+  const settings = { ...SITE_DEFAULTS };
+  if (env.DB) {
+    try {
+      const { results } = await env.DB.prepare("SELECT key, value FROM settings").all();
+      for (const row of results || []) {
+        if (Object.prototype.hasOwnProperty.call(settings, row.key)) {
+          settings[row.key] = row.value;
+        }
+      }
+    } catch (e) {
+      // 读取失败时回退到默认文案
+    }
+  }
+  return json({ ok: true, settings }, { headers: { "Cache-Control": "no-store" } });
+}
 
 function json(data, init = {}) {
   return Response.json(data, init);
@@ -105,6 +140,10 @@ export default {
 
     if (pathname === "/api/projects" && request.method === "GET") {
       return json({ ok: true, count: PROJECTS.length, projects: PROJECTS });
+    }
+
+    if (pathname === "/api/site" && request.method === "GET") {
+      return handleSite(env);
     }
 
     if (pathname === "/api/guestbook") {

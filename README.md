@@ -5,7 +5,8 @@ CASCN（China Amateur Sky Survey Collaboration Network，中国业余巡天协�
 基于 **Cloudflare Workers + Static Assets**：静态页面由 Cloudflare 边缘直接返回，动态接口由 Worker 执行；仓库已按 Cloudflare Workers 的识别规范配置好，可直接连接到 Cloudflare 部署。
 
 **线上地址**：https://cascn.us.ci （备用：https://www.cascn.us.ci）
-Worker 名：`cascn-website`；已绑定自定义域名与 KV 命名空间 `GUESTBOOK`。
+Worker 名：`cascn-website`；已绑定自定义域名、KV 命名空间 `GUESTBOOK` 与 D1 数据库 `cascn-member-db`（`DB` 绑定，首页内容设置与成员中心共用）。
+成员中心：https://member.cascn.us.ci （独立仓库 [Chenhao-Tang/cascn-member](https://github.com/Chenhao-Tang/cascn-member)）
 
 ## 目录结构
 
@@ -45,6 +46,7 @@ Worker 名：`cascn-website`；已绑定自定义域名与 KV 命名空间 `GUES
 |---|---|---|
 | GET | `/api/status` | 服务状态、服务器时间、边缘节点（`colo`） |
 | GET | `/api/projects` | 项目列表（驱动首页「项目」区块） |
+| GET | `/api/site` | 首页内容设置（读取 D1 `settings` 表，由成员中心「首页设置」维护；无设置时回退默认文案） |
 | GET | `/api/guestbook` | 读取留言板（需绑定 KV `GUESTBOOK`） |
 | POST | `/api/guestbook` | 提交留言 `{"name": "...", "message": "..."}`（需绑定 KV `GUESTBOOK`） |
 

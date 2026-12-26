@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CASCN · 中国业余巡天协作网络</title>
-  <meta name="description" content="CASCN（China Amateur Sky Survey Collaboration Network，中国业余巡天协作网络）——依托公开巡天数据与成员自有设备，开展瞬变源与移动天体的搜寻、核验与联合观测。" />
+  <meta name="description" data-site="meta_description" content="CASCN（China Amateur Sky Survey Collaboration Network，中国业余巡天协作网络）——依托公开巡天数据与成员自有设备，开展瞬变源与移动天体的搜寻、核验与联合观测。" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -25,6 +25,7 @@
       <a href="#projects">项目</a>
       <a href="#guestbook">留言板</a>
       <a href="#join">加入</a>
+      <a href="https://member.cascn.us.ci">成员中心</a>
     </nav>
   </header>
 
@@ -33,7 +34,8 @@
       <p class="eyebrow">China Amateur Sky Survey Collaboration Network</p>
       <h1>CASCN</h1>
       <p class="hero-sub">中国业余巡天协作网络</p>
-      <p class="hero-tagline">你的望远镜，值得用来做点不一样的事。</p>
+      <p class="hero-tagline" data-site="hero_tagline">你的望远镜，值得用来做点不一样的事。</p>
+      <p class="project-period" id="project-period" hidden></p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#work">了解我们的工作</a>
         <a class="btn" href="https://github.com/Chenhao-Tang/cascn-website" target="_blank" rel="noopener">GitHub 仓库</a>
@@ -43,12 +45,14 @@
 
     <section id="about" class="section">
       <h2>关于 CASCN</h2>
-      <p>
-        CASCN（China Amateur Sky Survey Collaboration Network，中国业余巡天协作网络）致力于整合分散的业余观测资源，依托公开巡天数据与成员自有设备，开展超新星、新星等瞬变源及小行星、彗星等移动天体的搜寻、核验与联合观测。
-      </p>
-      <p>
-        变星在脉动，超新星在爆发，小行星在掠过。这些现象并不需要顶级望远镜，只需要有人在合适的时间对准合适的天区，拍下合适的图像。
-      </p>
+      <div id="about-text">
+        <p>
+          CASCN（China Amateur Sky Survey Collaboration Network，中国业余巡天协作网络）致力于整合分散的业余观测资源，依托公开巡天数据与成员自有设备，开展超新星、新星等瞬变源及小行星、彗星等移动天体的搜寻、核验与联合观测。
+        </p>
+        <p>
+          变星在脉动，超新星在爆发，小行星在掠过。这些现象并不需要顶级望远镜，只需要有人在合适的时间对准合适的天区，拍下合适的图像。
+        </p>
+      </div>
     </section>
 
     <section id="work" class="section">
@@ -56,16 +60,16 @@
       <div class="grid grid-2">
         <article class="card card-feature">
           <span class="num">方向一</span>
-          <h3>运营自动化工具 · 搜寻瞬变源与移动源</h3>
-          <p>搭建并运营自动化搜寻工具，从公开巡天数据中筛选并核验候选，搜寻超新星、新星等瞬变源与小行星、彗星等移动天体。</p>
+          <h3 data-site="work1_title">运营自动化工具 · 搜寻瞬变源与移动源</h3>
+          <p data-site="work1_desc">搭建并运营自动化搜寻工具，从公开巡天数据中筛选并核验候选，搜寻超新星、新星等瞬变源与小行星、彗星等移动天体。</p>
           <div class="tags">
             <span class="tag">瞬变源</span><span class="tag">移动天体</span><span class="tag">自动筛查</span><span class="tag">候选核验</span>
           </div>
         </article>
         <article class="card card-feature">
           <span class="num">方向二</span>
-          <h3>组织自己的巡天 · 分配观测任务</h3>
-          <p>组织成员利用自有设备开展联合巡天，根据设备、地点与天气匹配目标并分配观测任务；原始数据统一完成校准、叠加、分析与比对。</p>
+          <h3 data-site="work2_title">组织自己的巡天 · 分配观测任务</h3>
+          <p data-site="work2_desc">组织成员利用自有设备开展联合巡天，根据设备、地点与天气匹配目标并分配观测任务；原始数据统一完成校准、叠加、分析与比对。</p>
           <div class="tags">
             <span class="tag">联合巡天</span><span class="tag">任务调度</span><span class="tag">数据处理</span>
           </div>

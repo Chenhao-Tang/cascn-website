@@ -14,6 +14,13 @@
       "id": "c11840c17adb458badb661c95a87f2b2"
     }
   ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cascn-member-db",
+      "database_id": "276b2d6e-04b0-4a72-a4a7-1b22bd6f276a"
+    }
+  ],
   "routes": [
     { "pattern": "cascn.us.ci", "custom_domain": true },
     { "pattern": "www.cascn.us.ci", "custom_domain": true }

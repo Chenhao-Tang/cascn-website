@@ -127,6 +127,53 @@ form.addEventListener("submit", async (ev) => {
   }
 });
 
+// 首页内容设置（由成员中心「首页设置」维护；读取失败时保留静态默认文案）
+async function loadSiteSettings() {
+  try {
+    const res = await fetch("/api/site", { cache: "no-store" });
+    const data = await res.json();
+    if (!res.ok || !data.ok || !data.settings) return;
+    const s = data.settings;
+
+    const meta = document.querySelector('meta[data-site="meta_description"]');
+    if (meta && typeof s.meta_description === "string") {
+      meta.setAttribute("content", s.meta_description);
+    }
+
+    document.querySelectorAll("[data-site]").forEach((node) => {
+      if (node.tagName === "META") return;
+      const key = node.getAttribute("data-site");
+      if (key === "about_text") return;
+      if (typeof s[key] === "string") node.textContent = s[key];
+    });
+
+    const about = document.getElementById("about-text");
+    if (about && typeof s.about_text === "string") {
+      const paras = s.about_text
+        .split(/\n\s*\n/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+      about.innerHTML = "";
+      for (const text of paras) about.appendChild(el("p", "", text));
+    }
+
+    const periodEl = document.getElementById("project-period");
+    if (periodEl) {
+      const start = String(s.project_start || "").trim();
+      const end = String(s.project_end || "").trim();
+      if (start || end) {
+        periodEl.textContent = `项目周期：${start || "未定"} 至 ${end || "长期"}`;
+        periodEl.hidden = false;
+      } else {
+        periodEl.hidden = true;
+      }
+    }
+  } catch (e) {
+    // 保留静态默认文案
+  }
+}
+
 loadStatus();
 loadProjects();
 loadGuestbook();
+loadSiteSettings();
