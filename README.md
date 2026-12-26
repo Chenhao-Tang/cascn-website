@@ -12,13 +12,22 @@ CASCN（China Amateur Sky Survey Collaboration Network，中国业余巡天协�
 ├── package.json          # 依赖（wrangler）与 dev / deploy 脚本
 ├── src/
 │   └── index.js          # Worker 入口：export default { fetch(request, env, ctx) }
-└── public/               # 静态资源（HTML / CSS / JS / 图标 / robots.txt）
+└── public/               # 静态资源（HTML / CSS / JS / 图标 / robots.txt / docs）
     ├── index.html
     ├── styles.css
     ├── app.js
     ├── favicon.svg
-    └── robots.txt
+    ├── robots.txt
+    └── docs/
+        └── cascn-consensus-v1.0.pdf   # 《中国业余巡天协作网络参与者共识声明》v1.0（原件，未改动）
 ```
+
+## 参与者共识声明
+
+`public/docs/cascn-consensus-v1.0.pdf` 为《中国业余巡天协作网络（CASCN）参与者共识声明》v1.0 原件，按原字节附带，未作任何修改：
+
+- 大小：149,764 字节，共 5 页
+- SHA-256：`04588d6da41e73ed9a6063b35ed433aeab83f3033586aa872c89665d98a8abe7`
 
 ## 它是怎么被 Cloudflare 识别的
 

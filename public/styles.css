@@ -217,6 +217,34 @@ code {
 .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
 .card p { margin: 0; font-size: .92rem; color: var(--muted); }
 
+.grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+.card-feature .num {
+  display: inline-block;
+  font-size: .76rem;
+  letter-spacing: .14em;
+  color: var(--accent-2);
+  margin-bottom: 6px;
+}
+
+/* 共识声明文档卡片 */
+.doc-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-top: 16px;
+  backdrop-filter: blur(6px);
+}
+.doc-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.doc-meta { font-size: .82rem; color: var(--muted); word-break: break-all; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .74rem; }
+
 .project-head {
   display: flex;
   align-items: center;
