@@ -8,13 +8,17 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
+  "kv_namespaces": [
+    {
+      "binding": "GUESTBOOK",
+      "id": "c11840c17adb458badb661c95a87f2b2"
+    }
+  ],
+  "routes": [
+    { "pattern": "cascn.us.ci", "custom_domain": true },
+    { "pattern": "www.cascn.us.ci", "custom_domain": true }
+  ],
   "observability": {
     "enabled": true
   }
-  // 可选：启用留言板（KV）。先在 Cloudflare 创建命名空间：
-  //   npx wrangler kv namespace create GUESTBOOK
-  // 然后把返回的 id 填到下面，并去掉注释逗号：
-  // ,"kv_namespaces": [
-  //   { "binding": "GUESTBOOK", "id": "<你的 KV namespace id>" }
-  // ]
 }

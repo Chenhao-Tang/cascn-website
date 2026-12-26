@@ -4,6 +4,9 @@ CASCN（China Amateur Sky Survey Collaboration Network，中国业余巡天协�
 
 基于 **Cloudflare Workers + Static Assets**：静态页面由 Cloudflare 边缘直接返回，动态接口由 Worker 执行；仓库已按 Cloudflare Workers 的识别规范配置好，可直接连接到 Cloudflare 部署。
 
+**线上地址**：https://cascn.us.ci （备用：https://www.cascn.us.ci）
+Worker 名：`cascn-website`；已绑定自定义域名与 KV 命名空间 `GUESTBOOK`。
+
 ## 目录结构
 
 ```
