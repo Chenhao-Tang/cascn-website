@@ -15,24 +15,24 @@
 const PROJECTS = [
   {
     id: "cascn-sn",
-    name: "CASCN-SN 超新星实时监测",
-    status: "运行中",
+    name: "CASCN-SN 超新星监测",
+    status: "已暂停",
     description:
-      "接入 Fink broker 分发的 ZTF 与 Rubin/LSST 公共警报流，对超新星候选自动打分、出图与人工复核，对通过核查的候选向 TNS 提交 AT 报告并补充后续测光。",
-    tags: ["Fink", "ZTF", "LSST", "TNS"],
+      "曾接入 Fink 分发的 ZTF 与 Rubin/LSST 公共警报流，自动筛选超新星候选、完成宿主星系核查，并向 TNS 提交 AT 报告、补充后续测光。目前自动化监测已暂停。",
+    tags: ["超新星", "候选核验", "TNS"],
   },
   {
     id: "tst-moving-objects",
     name: "TST 巡天 · 移动天体与瞬变源搜寻",
     status: "进行中",
     description:
-      "在 TST（PERHELIO26）巡天图像中搜寻未知小行星、彗星与新星候选，完成星表比对、轨道核验与候选上报。",
+      "在 TST（PERHELIO26）巡天图像里寻找未知的小行星、彗星和新星候选，做星表比对、轨道核验与候选上报。",
     tags: ["TST", "小行星", "彗星", "新星"],
   },
   {
     id: "cascn-website",
     name: "CASCN 官网",
-    status: "运行中",
+    status: "建设中",
     description:
       "CASCN 官方网站：发布协作网络动态、项目进展与对外合作信息，欢迎通过留言板与我们联系。",
     tags: ["官网"],

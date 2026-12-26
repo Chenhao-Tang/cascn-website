@@ -217,6 +217,11 @@ code {
 .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
 .card p { margin: 0; font-size: .92rem; color: var(--muted); }
 
+.benefits { margin: 14px 0 10px; padding-left: 1.25em; color: #c3cfe6; }
+.benefits li { margin: 9px 0; }
+.benefits strong { color: var(--text); }
+.join-quote { color: var(--accent-2); letter-spacing: .02em; }
+
 .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 
 .card-feature .num {
@@ -261,6 +266,10 @@ code {
   border: 1px solid rgba(127, 227, 212, .4);
   color: var(--accent-2);
   white-space: nowrap;
+}
+.badge.paused {
+  border-color: rgba(255, 207, 138, .45);
+  color: #ffcf8a;
 }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .tag {

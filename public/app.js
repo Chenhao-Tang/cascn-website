@@ -34,7 +34,9 @@ async function loadProjects() {
       const card = el("article", "card");
       const head = el("div", "project-head");
       head.appendChild(el("h3", "", p.name));
-      head.appendChild(el("span", "badge", p.status));
+      const badge = el("span", "badge", p.status);
+      if (p.status && p.status.includes("暂停")) badge.classList.add("paused");
+      head.appendChild(badge);
       card.appendChild(head);
       card.appendChild(el("p", "", p.description));
       if (Array.isArray(p.tags) && p.tags.length) {
