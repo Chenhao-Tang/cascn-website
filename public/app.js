@@ -154,6 +154,64 @@ form.addEventListener("submit", async (ev) => {
   }
 });
 
+// ---------- 新闻 ----------
+function newsDateText(s) {
+  return String(s || "").slice(0, 10);
+}
+
+async function loadNews() {
+  const box = document.getElementById("news-list");
+  if (!box) return;
+  try {
+    const res = await fetch("/api/news", { cache: "no-store" });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error("news error");
+    const items = Array.isArray(data.news) ? data.news : [];
+    box.innerHTML = "";
+    if (!items.length) {
+      box.appendChild(el("p", "news-empty", "暂无新闻。"));
+      return;
+    }
+    for (const n of items.slice(0, 6)) {
+      const href = "/" + encodeURIComponent(n.slug);
+      const card = el("article", "card news-card");
+      if (n.cover_url) {
+        const coverLink = el("a", "news-cover");
+        coverLink.href = href;
+        coverLink.tabIndex = -1;
+        const img = document.createElement("img");
+        img.src = n.cover_url;
+        img.alt = n.title || "";
+        img.loading = "lazy";
+        coverLink.appendChild(img);
+        card.appendChild(coverLink);
+      }
+      const body = el("div", "news-card-body");
+      const meta = el("p", "news-meta", `${newsDateText(n.published_at)} · ${n.author || "CASCN"}`);
+      body.appendChild(meta);
+      const h3 = el("h3", "news-title");
+      const titleLink = el("a", "", n.title || "新闻");
+      titleLink.href = href;
+      h3.appendChild(titleLink);
+      body.appendChild(h3);
+      if (n.summary) body.appendChild(el("p", "news-summary", n.summary));
+      const foot = el("div", "news-card-foot");
+      if (n.attachments_count) {
+        foot.appendChild(el("span", "news-att-count", `附件 ${n.attachments_count}`));
+      }
+      const more = el("a", "news-more", "阅读全文 →");
+      more.href = href;
+      foot.appendChild(more);
+      body.appendChild(foot);
+      card.appendChild(body);
+      box.appendChild(card);
+    }
+  } catch (e) {
+    box.innerHTML = "";
+    box.appendChild(el("p", "news-empty", "新闻暂时无法加载，请稍后再试。"));
+  }
+}
+
 // 首页内容设置（由成员中心「首页设置」维护；读取失败时保留静态默认文案）
 async function loadSiteSettings() {
   try {
@@ -202,5 +260,6 @@ async function loadSiteSettings() {
 
 loadStatus();
 loadProjects();
+loadNews();
 loadGuestbook();
 loadSiteSettings();

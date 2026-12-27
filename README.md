@@ -18,8 +18,11 @@ Worker 名：`cascn-website`；已绑定自定义域名、KV 命名空间 `GUEST
 │   └── index.js          # Worker 入口：export default { fetch(request, env, ctx) }
 └── public/               # 静态资源（HTML / CSS / JS / 图标 / robots.txt / docs）
     ├── index.html
+    ├── news.html             # 新闻列表 / 详情页（/news、/news-202601）
     ├── styles.css
     ├── app.js
+    ├── markdown.js           # 轻量安全 Markdown 渲染器（转义 HTML，仅允许安全链接）
+    ├── news-detail.js
     ├── favicon.svg
     ├── robots.txt
     └── docs/
@@ -37,7 +40,8 @@ Worker 名：`cascn-website`；已绑定自定义域名、KV 命名空间 `GUEST
 
 - `wrangler.jsonc` 里：
   - `"main": "src/index.js"` —— Worker 入口脚本，导出 `fetch(request, env, ctx)` 处理函数
-  - `"assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] }` —— `public/` 作为静态资源上传；只有 `/api/*` 先进入 Worker，其余路径命中静态文件时直接返回、不执行代码
+  - `"assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/news", "/news/", "/news-*"] }` —— `public/` 作为静态资源上传；`/api/*` 与新闻页面路径先进入 Worker，其余路径命中静态文件时直接返回、不执行代码
+  - `"rules": [{ "type": "Text", "globs": ["**/*.html"] }]` —— Worker 通过文本导入 `public/news.html` 响应 `/news` 与 `/news-*`，避免静态资源的 `.html` 规范化重定向
 - 没有命中静态文件、也没有匹配的 Worker 路由时，Worker 返回 JSON 404。
 
 ## 动态接口
@@ -49,6 +53,15 @@ Worker 名：`cascn-website`；已绑定自定义域名、KV 命名空间 `GUEST
 | GET | `/api/site` | 首页内容设置（读取 D1 `settings` 表，由成员中心「首页设置」维护；无设置时回退默认文案） |
 | GET | `/api/guestbook` | 读取留言板（需绑定 KV `GUESTBOOK`） |
 | POST | `/api/guestbook` | 提交留言 `{"name": "...", "message": "..."}`（需绑定 KV `GUESTBOOK`） |
+| DELETE | `/api/guestbook/:id` | 删除留言（需成员中心管理员 / 最高级用户登录态） |
+| GET | `/api/news` | 已发布新闻列表（标题、摘要、封面、日期、附件数） |
+| GET | `/api/news/:slug` | 已发布新闻详情（Markdown 正文、附件下载地址） |
+| GET | `/api/news/media/:key` | 新闻图片（由 Worker 使用只读 B2 密钥从 `cascn-astro` 读取并流式返回） |
+| GET | `/api/news/files/:id/:idx` | 新闻附件下载（仅已发布新闻，`Content-Disposition: attachment`） |
+
+新闻内容由成员中心「新闻管理」（仅最高级用户可见）维护，数据存放在共享 D1 的 `news` 表。官网 Worker 需要配置只读 B2 Secrets：`B2_KEY_ID`、`B2_APP_KEY`、`B2_BUCKET`、`B2_BUCKET_ID`、`B2_REGION`（可选 `B2_ENDPOINT`），对应 Backblaze B2 桶 `cascn-astro` 的只读受限密钥。
+
+独立新闻页面：`/news` 为全部新闻列表，`/news-202601` 等为单篇新闻详情；首页「新闻」区块展示最近 6 条已发布新闻，无新闻时显示「暂无新闻」。
 
 未绑定 KV 时留言板接口返回 `503 guestbook_not_configured`，前端会显示「留言板尚未启用」，其余页面不受影响。
 

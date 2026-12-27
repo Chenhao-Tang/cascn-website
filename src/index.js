@@ -12,7 +12,15 @@
  *   GET    /api/guestbook      —— 读取留言（需要绑定 KV 命名空间 GUESTBOOK；附带当前登录者是否可管理）
  *   POST   /api/guestbook      —— 提交留言（需要绑定 KV 命名空间 GUESTBOOK）
  *   DELETE /api/guestbook/:id  —— 删除留言（仅成员中心管理员 / 最高级用户）
+ *   GET  /api/news             —— 新闻列表（已发布）
+ *   GET  /api/news/:slug       —— 新闻详情（已发布）
+ *   GET  /api/news/media/:key  —— 新闻图片
+ *   GET  /api/news/files/:id/:idx —— 新闻附件下载
+ *   GET  /news、/news-202601   —— 新闻独立页面（news.html）
  */
+
+import { AwsClient } from "aws4fetch";
+import newsPageHtml from "../public/news.html";
 
 const PROJECTS = [
   {
@@ -213,6 +221,229 @@ async function handleGuestbookDelete(request, env, id) {
   return json({ ok: true, deleted: id, count: entries.length });
 }
 
+// ---------- 新闻（公开读取 + 图片 / 附件代理，管理端在成员中心） ----------
+
+const NEWS_IMAGE_TYPES = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  avif: "image/avif",
+};
+const NEWS_IMAGE_KEY_RE = /^nimg-[a-z0-9]+-[a-f0-9]+\.(png|jpg|jpeg|gif|webp|avif)$/;
+
+function getB2Config(env) {
+  const keyId = env.B2_KEY_ID;
+  const secret = env.B2_APP_KEY;
+  const bucket = env.B2_BUCKET;
+  const region = env.B2_REGION || "us-west-004";
+  if (!keyId || !secret || !bucket) return null;
+  return {
+    keyId,
+    secret,
+    bucket,
+    region,
+    endpoint: env.B2_ENDPOINT || `https://s3.${region}.backblazeb2.com`,
+  };
+}
+
+function b2ObjectUrl(cfg, key) {
+  return `${cfg.endpoint}/${encodeURIComponent(cfg.bucket)}/${key
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/")}`;
+}
+
+async function b2GetObject(env, key) {
+  const cfg = getB2Config(env);
+  if (!cfg) return null;
+  const aws = new AwsClient({
+    accessKeyId: cfg.keyId,
+    secretAccessKey: cfg.secret,
+    service: "s3",
+    region: cfg.region,
+    retries: 1,
+  });
+  return aws.fetch(b2ObjectUrl(cfg, key), { method: "GET" });
+}
+
+function parseNewsAttachments(raw) {
+  let arr;
+  try {
+    arr = JSON.parse(raw || "[]");
+  } catch {
+    arr = [];
+  }
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter((a) => a && typeof a.key === "string" && /^nfa-[a-z0-9]+-[a-f0-9]+$/.test(a.key))
+    .map((a) => ({
+      key: a.key,
+      name: String(a.name || "附件").slice(0, 160),
+      size: Number(a.size) || 0,
+      type: String(a.type || "application/octet-stream").slice(0, 100),
+    }));
+}
+
+function newsPlainText(md) {
+  return String(md || "")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/[#>*_`~-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function newsExcerpt(md, max) {
+  const text = newsPlainText(md);
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+
+function newsFirstImage(md) {
+  const m = String(md || "").match(/!\[[^\]]*\]\(\s*([^)\s]+)/);
+  if (!m) return "";
+  const url = m[1];
+  return /^(https?:\/\/|\/)/i.test(url) ? url : "";
+}
+
+function publicNewsListShape(row) {
+  const atts = parseNewsAttachments(row.attachments);
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    summary: row.summary || newsExcerpt(row.content_md, 140),
+    author: row.author || "CASCN",
+    published_at: row.published_at,
+    cover_url: newsFirstImage(row.content_md),
+    attachments_count: atts.length,
+    url: `/${row.slug}`,
+  };
+}
+
+function publicNewsDetailShape(row) {
+  const atts = parseNewsAttachments(row.attachments);
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    summary: row.summary || newsExcerpt(row.content_md, 140),
+    content_md: row.content_md || "",
+    author: row.author || "CASCN",
+    published_at: row.published_at,
+    updated_at: row.updated_at,
+    cover_url: newsFirstImage(row.content_md),
+    attachments: atts.map((a, idx) => ({
+      name: a.name,
+      size: a.size,
+      type: a.type,
+      url: `/api/news/files/${row.id}/${idx}`,
+    })),
+  };
+}
+
+async function handleNewsList(env) {
+  if (!env.DB) return json({ ok: true, news: [] });
+  try {
+    const { results } = await env.DB.prepare(
+      `SELECT id, slug, title, summary, content_md, attachments, author, published_at, updated_at
+         FROM news WHERE is_published = 1
+        ORDER BY published_at DESC, id DESC LIMIT 100`
+    ).all();
+    return json(
+      { ok: true, news: (results || []).map(publicNewsListShape) },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch {
+    return json({ ok: true, news: [] });
+  }
+}
+
+async function handleNewsDetail(env, slug) {
+  if (!env.DB) return json({ ok: false, error: "not_found", message: "新闻不存在或已下线。" }, { status: 404 });
+  let row;
+  try {
+    row = await env.DB.prepare(
+      "SELECT * FROM news WHERE slug = ? AND is_published = 1"
+    )
+      .bind(slug)
+      .first();
+  } catch {
+    row = null;
+  }
+  if (!row) {
+    return json({ ok: false, error: "not_found", message: "新闻不存在或已下线。" }, { status: 404 });
+  }
+  return json(
+    { ok: true, news: publicNewsDetailShape(row) },
+    { headers: { "Cache-Control": "no-store" } }
+  );
+}
+
+async function handleNewsMedia(request, env, key) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return json({ ok: false, error: "method_not_allowed" }, { status: 405, headers: { Allow: "GET, HEAD" } });
+  }
+  if (!NEWS_IMAGE_KEY_RE.test(key)) {
+    return json({ ok: false, error: "not_found" }, { status: 404 });
+  }
+  const upstream = await b2GetObject(env, key);
+  if (!upstream) return json({ ok: false, error: "storage_not_configured" }, { status: 503 });
+  if (!upstream.ok) return json({ ok: false, error: "not_found" }, { status: 404 });
+  const ext = key.split(".").pop().toLowerCase();
+  const headers = new Headers();
+  headers.set("Content-Type", NEWS_IMAGE_TYPES[ext] || "application/octet-stream");
+  headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  headers.set("X-Content-Type-Options", "nosniff");
+  return new Response(request.method === "HEAD" ? null : upstream.body, { status: 200, headers });
+}
+
+async function handleNewsFile(request, env, id, idx) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return json({ ok: false, error: "method_not_allowed" }, { status: 405, headers: { Allow: "GET, HEAD" } });
+  }
+  if (!env.DB) return json({ ok: false, error: "not_found" }, { status: 404 });
+  let row;
+  try {
+    row = await env.DB.prepare(
+      "SELECT id, attachments FROM news WHERE id = ? AND is_published = 1"
+    )
+      .bind(id)
+      .first();
+  } catch {
+    row = null;
+  }
+  if (!row) return json({ ok: false, error: "not_found" }, { status: 404 });
+  const att = parseNewsAttachments(row.attachments)[idx];
+  if (!att) return json({ ok: false, error: "not_found" }, { status: 404 });
+  const upstream = await b2GetObject(env, att.key);
+  if (!upstream) return json({ ok: false, error: "storage_not_configured" }, { status: 503 });
+  if (!upstream.ok) return json({ ok: false, error: "not_found" }, { status: 404 });
+  const asciiName = att.name.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_") || "attachment";
+  const headers = new Headers();
+  headers.set("Content-Type", att.type || "application/octet-stream");
+  headers.set(
+    "Content-Disposition",
+    `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(att.name)}`
+  );
+  headers.set("Cache-Control", "public, max-age=3600");
+  headers.set("X-Content-Type-Options", "nosniff");
+  return new Response(request.method === "HEAD" ? null : upstream.body, { status: 200, headers });
+}
+
+async function serveNewsPage() {
+  return new Response(newsPageHtml, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=60",
+    },
+  });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -235,6 +466,43 @@ export default {
 
     if (pathname === "/api/guestbook") {
       return handleGuestbook(request, env);
+    }
+
+    if (pathname === "/api/news" && request.method === "GET") {
+      return handleNewsList(env);
+    }
+    const newsMediaMatch = pathname.match(/^\/api\/news\/media\/([^/]+)$/);
+    if (newsMediaMatch) {
+      let key = newsMediaMatch[1];
+      try {
+        key = decodeURIComponent(key);
+      } catch {
+        /* 使用原始 key */
+      }
+      return handleNewsMedia(request, env, key);
+    }
+    const newsFileMatch = pathname.match(/^\/api\/news\/files\/(\d+)\/(\d+)$/);
+    if (newsFileMatch) {
+      return handleNewsFile(request, env, Number(newsFileMatch[1]), Number(newsFileMatch[2]));
+    }
+    const newsDetailMatch = pathname.match(/^\/api\/news\/([^/]+)$/);
+    if (newsDetailMatch && request.method === "GET") {
+      let slug = newsDetailMatch[1];
+      try {
+        slug = decodeURIComponent(slug);
+      } catch {
+        /* 使用原始 slug */
+      }
+      return handleNewsDetail(env, slug);
+    }
+
+    // 新闻独立页面：/news、/news-202601 等
+    if (
+      pathname === "/news" ||
+      pathname === "/news/" ||
+      /^\/news-[a-z0-9-]+\/?$/.test(pathname)
+    ) {
+      return serveNewsPage();
     }
 
     const guestbookDelMatch = pathname.match(/^\/api\/guestbook\/([^/]+)$/);
