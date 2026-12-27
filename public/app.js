@@ -62,7 +62,27 @@ function setHint(text, kind) {
   hint.className = "form-hint" + (kind ? " " + kind : "");
 }
 
-function renderEntries(entries) {
+async function deleteEntry(id, btn) {
+  if (!confirm("确定删除这条留言？删除后无法恢复。")) return;
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch(`/api/guestbook/${encodeURIComponent(id)}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      setHint(data.message || `删除失败（${res.status}）`, "err");
+      if (btn) btn.disabled = false;
+      if (res.status === 401 || res.status === 403) await loadGuestbook();
+      return;
+    }
+    setHint("留言已删除。", "ok");
+    await loadGuestbook();
+  } catch (e) {
+    setHint("删除失败，请稍后再试。", "err");
+    if (btn) btn.disabled = false;
+  }
+}
+
+function renderEntries(entries, canManage) {
   list.innerHTML = "";
   if (!entries.length) {
     list.appendChild(el("li", "guestbook-empty", "还没有留言，来写第一条吧。"));
@@ -75,6 +95,13 @@ function renderEntries(entries) {
     const whenText = isNaN(when) ? "" : when.toLocaleString("zh-CN");
     meta.textContent = `${item.name || "匿名访客"} · ${whenText}`;
     li.appendChild(meta);
+    if (canManage && item.id) {
+      const del = el("button", "gb-del", "删除");
+      del.type = "button";
+      del.title = "管理员删除这条留言";
+      del.addEventListener("click", () => deleteEntry(item.id, del));
+      li.appendChild(del);
+    }
     li.appendChild(el("div", "msg", item.message || ""));
     list.appendChild(li);
   }
@@ -91,7 +118,7 @@ async function loadGuestbook() {
       return;
     }
     if (!res.ok || !data.ok) throw new Error("guestbook error");
-    renderEntries(data.entries || []);
+    renderEntries(data.entries || [], !!data.can_manage);
   } catch (e) {
     setHint("留言板暂未开放，敬请期待。", "");
     list.innerHTML = "";

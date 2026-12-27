@@ -9,8 +9,9 @@
  *   GET  /api/status     —— 服务状态 / 边缘节点 / 服务器时间
  *   GET  /api/projects   —— 研究方向与项目列表
  *   GET  /api/site       —— 首页内容（由成员中心「首页设置」维护，D1 settings 表）
- *   GET  /api/guestbook  —— 读取留言（需要绑定 KV 命名空间 GUESTBOOK）
- *   POST /api/guestbook  —— 提交留言（需要绑定 KV 命名空间 GUESTBOOK）
+ *   GET    /api/guestbook      —— 读取留言（需要绑定 KV 命名空间 GUESTBOOK；附带当前登录者是否可管理）
+ *   POST   /api/guestbook      —— 提交留言（需要绑定 KV 命名空间 GUESTBOOK）
+ *   DELETE /api/guestbook/:id  —— 删除留言（仅成员中心管理员 / 最高级用户）
  */
 
 const PROJECTS = [
@@ -42,6 +43,7 @@ const PROJECTS = [
 
 const GUESTBOOK_KEY = "entries";
 const GUESTBOOK_MAX = 100;
+const SESSION_COOKIE = "cascn_session";
 
 // 首页默认文案（与 public/index.html 一致；可在成员中心「首页设置」中覆盖）
 const SITE_DEFAULTS = {
@@ -81,8 +83,49 @@ function json(data, init = {}) {
   return Response.json(data, init);
 }
 
-function readGuestbook(env) {
-  return env.GUESTBOOK.get(GUESTBOOK_KEY, "json").then((list) => (Array.isArray(list) ? list : []));
+function getCookie(request, name) {
+  const header = request.headers.get("Cookie") || "";
+  for (const part of header.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx < 0) continue;
+    if (part.slice(0, idx).trim() === name) return part.slice(idx + 1).trim();
+  }
+  return null;
+}
+
+// 读取成员中心的登录会话（与成员中心共享 D1，同一 cookie：Domain=cascn.us.ci）
+async function getSessionUser(request, env) {
+  if (!env.DB) return null;
+  const token = getCookie(request, SESSION_COOKIE);
+  if (!token) return null;
+  try {
+    return await env.DB.prepare(
+      `SELECT u.id, u.username, u.display_name, u.role, u.title
+         FROM sessions s JOIN users u ON u.id = s.user_id
+        WHERE s.token = ? AND s.expires_at > ?`
+    )
+      .bind(token, new Date().toISOString())
+      .first();
+  } catch {
+    return null;
+  }
+}
+
+function canManageGuestbook(user) {
+  return !!user && (user.role === "admin" || user.role === "system");
+}
+
+async function readGuestbook(env) {
+  const raw = await env.GUESTBOOK.get(GUESTBOOK_KEY, "json").catch(() => null);
+  const list = Array.isArray(raw) ? raw.filter((e) => e && typeof e === "object") : [];
+  let changed = false;
+  const entries = list.map((e) => {
+    if (typeof e.id === "string" && e.id) return e;
+    changed = true;
+    return { ...e, id: crypto.randomUUID() };
+  });
+  if (changed) await env.GUESTBOOK.put(GUESTBOOK_KEY, JSON.stringify(entries));
+  return entries;
 }
 
 async function handleGuestbook(request, env) {
@@ -99,7 +142,11 @@ async function handleGuestbook(request, env) {
 
   if (request.method === "GET") {
     const entries = await readGuestbook(env);
-    return json({ ok: true, count: entries.length, entries });
+    const user = await getSessionUser(request, env);
+    return json(
+      { ok: true, count: entries.length, entries, can_manage: canManageGuestbook(user) },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   }
 
   if (request.method === "POST") {
@@ -116,14 +163,54 @@ async function handleGuestbook(request, env) {
       return json({ ok: false, error: "empty_message", message: "留言内容不能为空。" }, { status: 400 });
     }
 
-    const entry = { name, message, time: new Date().toISOString() };
+    const entry = { id: crypto.randomUUID(), name, message, time: new Date().toISOString() };
     const entries = await readGuestbook(env);
     entries.unshift(entry);
     await env.GUESTBOOK.put(GUESTBOOK_KEY, JSON.stringify(entries.slice(0, GUESTBOOK_MAX)));
     return json({ ok: true, entry }, { status: 201 });
   }
 
-  return json({ ok: false, error: "method_not_allowed" }, { status: 405, headers: { Allow: "GET, POST" } });
+  return json(
+    { ok: false, error: "method_not_allowed" },
+    { status: 405, headers: { Allow: "GET, POST" } }
+  );
+}
+
+async function handleGuestbookDelete(request, env, id) {
+  if (!env.GUESTBOOK) {
+    return json(
+      {
+        ok: false,
+        error: "guestbook_not_configured",
+        message: "留言板暂未开放，敬请期待。",
+      },
+      { status: 503 }
+    );
+  }
+  const user = await getSessionUser(request, env);
+  if (!user) {
+    return json(
+      { ok: false, error: "unauthorized", message: "请先在成员中心登录管理员账号后再删除留言。" },
+      { status: 401 }
+    );
+  }
+  if (!canManageGuestbook(user)) {
+    return json(
+      { ok: false, error: "forbidden", message: "只有管理员可以删除留言。" },
+      { status: 403 }
+    );
+  }
+  const entries = await readGuestbook(env);
+  const idx = entries.findIndex((e) => e.id === id);
+  if (idx < 0) {
+    return json(
+      { ok: false, error: "not_found", message: "留言不存在或已被删除。" },
+      { status: 404 }
+    );
+  }
+  entries.splice(idx, 1);
+  await env.GUESTBOOK.put(GUESTBOOK_KEY, JSON.stringify(entries));
+  return json({ ok: true, deleted: id, count: entries.length });
 }
 
 export default {
@@ -148,6 +235,23 @@ export default {
 
     if (pathname === "/api/guestbook") {
       return handleGuestbook(request, env);
+    }
+
+    const guestbookDelMatch = pathname.match(/^\/api\/guestbook\/([^/]+)$/);
+    if (guestbookDelMatch) {
+      if (request.method !== "DELETE") {
+        return json(
+          { ok: false, error: "method_not_allowed" },
+          { status: 405, headers: { Allow: "DELETE" } }
+        );
+      }
+      let entryId = guestbookDelMatch[1];
+      try {
+        entryId = decodeURIComponent(entryId);
+      } catch {
+        /* 使用原始片段 */
+      }
+      return handleGuestbookDelete(request, env, entryId);
     }
 
     return json({ ok: false, error: "not_found" }, { status: 404 });
