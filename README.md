@@ -22,7 +22,7 @@ Worker 名：`cascn-website`；已绑定自定义域名、KV 命名空间 `GUEST
     ├── styles.css
     ├── app.js
     ├── markdown.js           # 轻量安全 Markdown 渲染器（转义 HTML，仅允许安全链接）
-    ├── news-detail.js
+    ├── news.js
     ├── favicon.svg
     ├── robots.txt
     └── docs/
