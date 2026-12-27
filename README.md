@@ -47,7 +47,6 @@ Worker 名：`cascn-website`；已绑定自定义域名、KV 命名空间 `GUEST
 | GET | `/api/status` | 服务状态、服务器时间、边缘节点（`colo`） |
 | GET | `/api/projects` | 项目列表（驱动首页「项目」区块） |
 | GET | `/api/site` | 首页内容设置（读取 D1 `settings` 表，由成员中心「首页设置」维护；无设置时回退默认文案） |
-| GET | `/api/notices` | 公开通知列表（成员中心发布的通知，展示在首页「通知公告」区块；无通知时隐藏该区块） |
 | GET | `/api/guestbook` | 读取留言板（需绑定 KV `GUESTBOOK`） |
 | POST | `/api/guestbook` | 提交留言 `{"name": "...", "message": "..."}`（需绑定 KV `GUESTBOOK`） |
 

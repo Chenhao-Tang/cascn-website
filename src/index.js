@@ -9,7 +9,6 @@
  *   GET  /api/status     —— 服务状态 / 边缘节点 / 服务器时间
  *   GET  /api/projects   —— 研究方向与项目列表
  *   GET  /api/site       —— 首页内容（由成员中心「首页设置」维护，D1 settings 表）
- *   GET  /api/notices    —— 公开通知列表（来自成员中心发布的通知）
  *   GET  /api/guestbook  —— 读取留言（需要绑定 KV 命名空间 GUESTBOOK）
  *   POST /api/guestbook  —— 提交留言（需要绑定 KV 命名空间 GUESTBOOK）
  */
@@ -76,30 +75,6 @@ async function handleSite(env) {
     }
   }
   return json({ ok: true, settings }, { headers: { "Cache-Control": "no-store" } });
-}
-
-// 公开通知列表（来自成员中心发布的通知；只返回公开展示所需字段）
-async function handlePublicNotices(env) {
-  if (!env.DB) return json({ ok: true, count: 0, notices: [] });
-  try {
-    const { results } = await env.DB.prepare(
-      `SELECT n.id, n.level, n.title, n.body, n.created_at,
-              COALESCE(NULLIF(u.display_name, ''), u.username) AS creator_name
-         FROM notices n LEFT JOIN users u ON u.id = n.created_by
-        ORDER BY n.id DESC LIMIT 20`
-    ).all();
-    const notices = (results || []).map((r) => ({
-      id: r.id,
-      level: r.level === "high" ? "high" : "low",
-      title: r.title,
-      body: r.body,
-      created_at: r.created_at,
-      creator_name: r.creator_name || "CASCN",
-    }));
-    return json({ ok: true, count: notices.length, notices }, { headers: { "Cache-Control": "no-store" } });
-  } catch (e) {
-    return json({ ok: true, count: 0, notices: [] });
-  }
 }
 
 function json(data, init = {}) {
@@ -169,10 +144,6 @@ export default {
 
     if (pathname === "/api/site" && request.method === "GET") {
       return handleSite(env);
-    }
-
-    if (pathname === "/api/notices" && request.method === "GET") {
-      return handlePublicNotices(env);
     }
 
     if (pathname === "/api/guestbook") {

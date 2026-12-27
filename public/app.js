@@ -173,40 +173,7 @@ async function loadSiteSettings() {
   }
 }
 
-// 通知公告（来自成员中心发布的通知；没有通知时隐藏整个区块）
-async function loadNotices() {
-  const section = document.getElementById("notices");
-  const list = document.getElementById("notice-list");
-  if (!section || !list) return;
-  try {
-    const res = await fetch("/api/notices", { cache: "no-store" });
-    const data = await res.json();
-    if (!res.ok || !data.ok || !Array.isArray(data.notices) || !data.notices.length) {
-      section.hidden = true;
-      return;
-    }
-    list.innerHTML = "";
-    for (const n of data.notices) {
-      const isHigh = n.level === "high";
-      const item = el("article", "notice-item" + (isHigh ? " high" : ""));
-      const head = el("div", "notice-head");
-      head.appendChild(el("span", "notice-badge" + (isHigh ? " high" : ""), isHigh ? "高级通知" : "低级通知"));
-      head.appendChild(el("h3", "", n.title || "通知"));
-      item.appendChild(head);
-      item.appendChild(el("p", "notice-body", n.body || ""));
-      const when = new Date(n.created_at);
-      const whenText = isNaN(when) ? "" : when.toLocaleString("zh-CN");
-      item.appendChild(el("p", "notice-meta", `${n.creator_name || "CASCN"} · ${whenText}`));
-      list.appendChild(item);
-    }
-    section.hidden = false;
-  } catch (e) {
-    section.hidden = true;
-  }
-}
-
 loadStatus();
 loadProjects();
 loadGuestbook();
 loadSiteSettings();
-loadNotices();

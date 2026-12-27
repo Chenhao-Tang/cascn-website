@@ -13,8 +13,6 @@
 
 * { box-sizing: border-box; }
 
-[hidden] { display: none !important; }
-
 html { scroll-behavior: smooth; }
 
 body {
@@ -289,50 +287,6 @@ code {
   border: 1px solid var(--border);
   color: var(--muted);
 }
-
-/* 通知公告 */
-.notice-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 16px;
-}
-.notice-item {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px 18px;
-  backdrop-filter: blur(6px);
-}
-.notice-item.high { border-color: rgba(255, 143, 143, .45); }
-.notice-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 6px;
-}
-.notice-head h3 { margin: 0; font-size: 1rem; }
-.notice-badge {
-  font-size: .7rem;
-  padding: 1px 9px;
-  border-radius: 999px;
-  border: 1px solid rgba(138, 180, 255, .45);
-  color: #9fc6ff;
-  white-space: nowrap;
-}
-.notice-badge.high {
-  color: #ff9d9d;
-  border-color: rgba(255, 143, 143, .55);
-}
-.notice-body {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  color: #c3cfe6;
-  font-size: .92rem;
-}
-.notice-meta { margin: 8px 0 0; color: var(--muted); font-size: .78rem; }
 
 /* 留言板 */
 .guestbook-form {
